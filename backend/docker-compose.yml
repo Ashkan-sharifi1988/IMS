@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build:
+      context: ./ApiGateway
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    networks:
+      - ims-network
+
+  user-service:
+    build:
+      context: ./UserService
+      dockerfile: Dockerfile
+    ports:
+      - "5002:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=rds-ims-db;Database=UserSrv_db;Username=${DB_USER};Password=${DB_PASSWORD}
+      - JwtSettings__SecretKey=${JWT_SECRET}
+    networks:
+      - ims-network
+
+  image-service:
+    build:
+      context: ./ImageService
+      dockerfile: Dockerfile
+    ports:
+      - "5003:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=rds-ims-db;Database=ImageSrv_db;Username=${DB_USER};Password=${DB_PASSWORD}
+      - AWS__AccessKey=${AWS_ACCESS_KEY}
+      - AWS__SecretKey=${AWS_SECRET_KEY}
+      - AWS__BucketName=${AWS_BUCKET_NAME}
+      - AWS__Region=${AWS_REGION}
+    networks:
+      - ims-network
+
+  diagnosis-service:
+    build:
+      context: ./DiagnosisService
+      dockerfile: Dockerfile
+    ports:
+      - "5004:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=rds-ims-db;Database=DiagnosisSrv_db;Username=${DB_USER};Password=${DB_PASSWORD}
+    networks:
+      - ims-network
+
+  reporting-service:
+    build:
+      context: ./ReportingService
+      dockerfile: Dockerfile
+    ports:
+      - "5005:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ServiceUrls__UserService=http://user-service
+      - ServiceUrls__ImageService=http://image-service
+      - ServiceUrls__DiagnosisService=http://diagnosis-service
+    networks:
+      - ims-network
+
+networks:
+  ims-network:
+    driver: bridge
